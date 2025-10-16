@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Notezo - Advanced Notepad</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins&family=Roboto&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+  <style>
+    :root {
+      --bg: #f9f9f9;
+      --text: #222;
+      --primary: #007bff;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+    }
+
+    .menu-bar {
+      display: flex;
+      background: var(--primary);
+      color: #fff;
+      padding: 0.5rem 1rem;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: bold;
+    }
+
+    .dropdown {
+      position: relative;
+      display: inline-block;
+      margin-right: 1.5rem;
+    }
+
+    .dropdown-content {
+      display: none;
+      position: absolute;
+      background-color: #fff;
+      min-width: 180px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
+      z-index: 100;
+      color: #000;
+      border-radius: 5px;
+      overflow: hidden;
+      font-size: 0.9rem;
+    }
+
+    .dropdown-content div {
+      padding: 10px 16px;
+      cursor: pointer;
+      border-bottom: 1px solid #eee;
+    }
+
+    .dropdown-content div:hover {
+      background-color: #f1f1f1;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 2rem auto;
+      padding: 1rem;
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    }
+
+    textarea {
+      width: 100%;
+      height: 350px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      padding: 1rem;
+      resize: vertical;
+      font-size: 16px;
+      font-family: 'Roboto', sans-serif;
+      background: #fefefe;
+      color: var(--text);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    select, button {
+      padding: 0.5rem 1rem;
+      font-weight: bold;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      cursor: pointer;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .status {
+      margin-top: 1rem;
+      font-size: 0.9rem;
+      color: gray;
+      text-align: right;
+    }
+
+    .footer {
+      background-color: #2c2c2c;
+      color: white;
+      padding: 1.2rem 0;
+      font-size: 14px;
+      text-align: center;
+    }
+
+    .footer-container {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 0 1rem;
+    }
+
+    .footer-links {
+      margin-bottom: 0.6rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1rem;
+    }
+
+    .footer-links a {
+      color: white;
+      text-decoration: none;
+      transition: text-decoration 0.3s ease;
+    }
+
+    .footer-links a:hover {
+      text-decoration: underline;
+    }
+
+    .footer-credit {
+      font-size: 13px;
+      opacity: 0.9;
+    }
+
+    @media (max-width: 768px) {
+      .menu-bar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .btn-group {
+        flex-direction: column;
+        width: 100%;
+      }
+      .footer-links {
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="menu-bar">
+    <div class="left" style="display: flex; align-items: center; gap: 2rem;">
+      <span style="font-size: 1.2rem; font-weight: bold;">📝 Notezo</span>
+      <div class="dropdown">
+        <span onclick="toggleMenu('fileMenu')">File ▾</span>
+        <div id="fileMenu" class="dropdown-content">
+          <div onclick="newFile()">New File</div>
+          <div onclick="document.getElementById('openFile').click()">Open...</div>
+          <input type="file" id="openFile" accept=".txt" style="display:none" onchange="openFile(event)">
+          <div onclick="saveAsText()">Save</div>
+          <div onclick="saveAsText()">Save As...</div>
+          <div onclick="exitEditor()">Exit</div>
+          <div onclick="window.open(window.location.href, '_blank')">New Tab</div>
+          <div onclick="window.close()">Close Tab</div>
+          <div onclick="window.print()">Print</div>
+        </div>
+      </div>
+      <div class="dropdown">
+        <span onclick="toggleMenu('editMenu')">Edit ▾</span>
+        <div id="editMenu" class="dropdown-content">
+          <div onclick="document.execCommand('undo')">Undo</div>
+          <div onclick="document.execCommand('redo')">Redo</div>
+          <div onclick="document.execCommand('cut')">Cut</div>
+          <div onclick="document.execCommand('copy')">Copy</div>
+          <div onclick="document.execCommand('paste')">Paste</div>
+          <div onclick="textarea.select()">Select All</div>
+          <div onclick="deleteText()">Delete</div>
+        </div>
+      </div>
+      <div class="dropdown">
+        <span onclick="toggleMenu('viewMenu')">View ▾</span>
+        <div id="viewMenu" class="dropdown-content">
+          <div onclick="toggleWordCount()">Toggle Word Count</div>
+          <div onclick="toggleDarkMode()">Toggle Dark Mode</div>
+        </div>
+      </div>
+    </div>
+    <div class="right" id="datetime">Loading time...</div>
+  </div>
+
+  <div class="container">
+    <textarea id="note" placeholder="Start writing here..."></textarea>
+    <div class="controls">
+      <div class="btn-group">
+        <button onclick="saveAsText()">Save as .txt</button>
+        <button onclick="saveAsPDF()">Save as .pdf</button>
+        <button onclick="saveAsWord()">Save as .docx</button>
+      </div>
+      <div class="btn-group">
+        <label>Font:
+          <select onchange="changeFont(this.value)">
+            <option value="Poppins">Poppins</option>
+            <option value="Roboto">Roboto</option>
+            <option value="Courier New">Courier New</option>
+            <option value="Arial">Arial</option>
+            <option value="Georgia">Georgia</option>
+            <option value="Times New Roman">Times New Roman</option>
+          </select>
+        </label>
+        <label>Size:
+          <select onchange="changeFontSize(this.value)">
+            <option value="14px">14px</option>
+            <option value="16px" selected>16px</option>
+            <option value="18px">18px</option>
+            <option value="20px">20px</option>
+            <option value="24px">24px</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <div class="status" id="wordCount">Words: 0 | Characters: 0</div>
+  </div>
+  <center><script type="text/javascript">
+	atOptions = {
+		'key' : 'a78f8e584637d4567ec2c15c435ff789',
+		'format' : 'iframe',
+		'height' : 50,
+		'width' : 320,
+		'params' : {}
+	};
+</script>
+<script type="text/javascript" src="//www.highperformanceformat.com/a78f8e584637d4567ec2c15c435ff789/invoke.js"></script></center>
+  <footer class="footer">
+    <div class="footer-container">
+      <div class="footer-links">
+        <a href="#">About</a>
+        <a href="#">Privacy Policy</a>
+        <a href="#">Terms of Service</a>
+        <a href="#">Cookie Policy</a>
+        <a href="#">Features</a>
+        <a href="#">Report Abuse</a>
+      </div>
+      <div class="footer-credit">
+        © 2025 Notezo — Created by <strong>Sudarshan Kasar</strong>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const textarea = document.getElementById("note");
+    const wordCount = document.getElementById("wordCount");
+
+    textarea.addEventListener("input", () => {
+      const text = textarea.value.trim();
+      const words = text ? text.split(/\s+/).length : 0;
+      const chars = text.length;
+      wordCount.textContent = `Words: ${words} | Characters: ${chars}`;
+    });
+
+    function changeFont(font) {
+      textarea.style.fontFamily = font;
+    }
+
+    function changeFontSize(size) {
+      textarea.style.fontSize = size;
+    }
+
+    function saveAsText() {
+      let fileName = prompt("Enter file name (without extension):", "untitled");
+      if (fileName === null) return;
+      fileName = fileName.trim() || "untitled";
+      const blob = new Blob([textarea.value], { type: "text/plain;charset=utf-8" });
+      saveAs(blob, fileName + ".txt");
+    }
+
+    function saveAsPDF() {
+      let fileName = prompt("Enter file name (without extension):", "untitled");
+      if (fileName === null) return;
+      fileName = fileName.trim() || "untitled";
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      const lines = doc.splitTextToSize(textarea.value, 180);
+      doc.text(lines, 10, 10);
+      doc.save(fileName + ".pdf");
+    }
+
+    function saveAsWord() {
+      let fileName = prompt("Enter file name (without extension):", "untitled");
+      if (fileName === null) return;
+      fileName = fileName.trim() || "untitled";
+      const blob = new Blob([textarea.value], { type: "application/msword" });
+      saveAs(blob, fileName + ".doc");
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const formatted = now.toLocaleString();
+      document.getElementById("datetime").textContent = formatted;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    function toggleMenu(menuId) {
+      const menus = document.querySelectorAll('.dropdown-content');
+      menus.forEach(menu => menu.style.display = (menu.id === menuId && menu.style.display !== 'block') ? 'block' : 'none');
+    }
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".dropdown")) {
+        document.querySelectorAll(".dropdown-content").forEach(menu => menu.style.display = "none");
+      }
+    });
+
+    function newFile() {
+      if (confirm("Start a new file? Unsaved data will be lost.")) {
+        textarea.value = "";
+        textarea.dispatchEvent(new Event("input"));
+      }
+    }
+
+    function openFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        textarea.value = e.target.result;
+        textarea.dispatchEvent(new Event("input"));
+      };
+      reader.readAsText(file);
+    }
+
+    function exitEditor() {
+      if (confirm("Are you sure you want to exit?")) {
+        window.open('', '_self');
+        window.close();
+      }
+    }
+
+    function deleteText() {
+      textarea.value = "";
+      textarea.dispatchEvent(new Event("input"));
+    }
+
+    function toggleWordCount() {
+      wordCount.style.display = wordCount.style.display === "none" ? "block" : "none";
+    }
+
+    function toggleDarkMode() {
+      document.body.classList.toggle("dark");
+    }
+
+    const darkStyle = document.createElement("style");
+    darkStyle.textContent = `
+      body.dark {
+        background: #121212;
+        color: #eee;
+      }
+      body.dark .container {
+        background: #1e1e1e;
+        color: #eee;
+      }
+      body.dark textarea {
+        background: #222;
+        color: #fff;
+      }
+      body.dark .menu-bar {
+        background: #333;
+        color: #fff;
+      }
+      body.dark .dropdown-content {
+        background: #222;
+        color: #eee;
+      }
+      body.dark .dropdown-content div:hover {
+        background: #333;
+      }
+    `;
+    document.head.appendChild(darkStyle);
+  </script>
+</body>
+</html>
